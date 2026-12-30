@@ -1,0 +1,15 @@
+let scores = [10, 20, 30]
+push scores 40
+let total = 0
+let i = 0
+while i < len(scores) {
+total = total + scores[i]
+i = i + 1
+}
+assert total == 100
+print total
+let name = arg(0)
+print name
+if total == 100 {
+print "JadLang v0.3 works"
+}

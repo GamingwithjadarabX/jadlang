@@ -3,6 +3,10 @@
 import re, subprocess, sys, os, pathlib
 ROOT=pathlib.Path(__file__).parent
 
+def fix(expr):
+    expr=re.sub(r'len\((\w+)\)', r'\1.len().to_i64()', expr)
+    return re.sub(r'(\w+)\[([a-zA-Z_]\w*)\]', r'\1[\2.to_u64()]', expr)
+
 def transpile(src):
     out=[]; indent=0; counter=0
     for raw in src.splitlines():
@@ -25,11 +29,19 @@ def transpile(src):
         if m:
             n=m.group(2); n=n+"i64" if n.isdigit() else n; out.append(pad+f"for {m.group(1)}_u in 0u64..({n}).to_u64() {{")
             indent+=1; out.append('    '*indent+f"let {m.group(1)}: i64 = {m.group(1)}_u.to_i64()"); continue
+        m=re.match(r'while (.+) \{$',line)
+        if m:
+            out.append(pad+f"while {fix(m.group(1))} {{"); indent+=1; continue
         m=re.match(r'if (.+) \{$',line)
         if m:
-            out.append(pad+f"if {m.group(1)} {{"); indent+=1; continue
+            out.append(pad+f"if {fix(m.group(1))} {{"); indent+=1; continue
+        m=re.match(r'push (\w+) (.+)',line)
+        if m:
+            out.append(pad+f"{m.group(1)}.push({m.group(2)})"); continue
+        if line.startswith('assert '):
+            out.append(pad+f"assert {line[7:]}"); continue
         if line.startswith('print '):
-            expr=line[6:]
+            expr=fix(line[6:])
             if expr.startswith('"'):
                 out.append(pad+f'std.sys.Stdio.write_out({expr[:-1]}\\n")?')
             else:
@@ -40,9 +52,19 @@ def transpile(src):
         m=re.match(r'let (\w+) = (.+)',line)
         if m:
             # infer string vs int
-            typ='str' if m.group(2).startswith('"') else 'i64'
-            out.append(pad+f"let {m.group(1)}: {typ} = {m.group(2)}"); continue
-        out.append(pad+line)
+            expr=m.group(2)
+            if expr.startswith('['):
+                out.append(pad+f"let {m.group(1)}: Vec<i64> = {expr}")
+            elif expr.startswith('arg('):
+                idx=expr[4:-1]
+                out.append(pad+f'let {m.group(1)}: str = if std.os.args().len() > {idx} {{ std.os.args()[{idx}] }} else {{ "" }}')
+            elif expr.startswith('read('):
+                out.append(pad+f'let {m.group(1)}: str = std.sys.Fs.read_text({expr[5:-1]}) ?? ""')
+            else:
+                typ='str' if expr.startswith('"') else 'i64'
+                out.append(pad+f"let {m.group(1)}: {typ} = {expr}")
+            continue
+        out.append(pad+fix(line))
     # split functions vs main: functions already pub fn at top level; wrap rest
     funcs=[]; main=[]; in_fn=False; depth=0
     for l in out:
@@ -54,7 +76,7 @@ def transpile(src):
             continue
         main.append(l)
     body='\n'.join('    '+l if l.strip() else l for l in main)
-    return "namespace jad_app\n\n"+'\n'.join(funcs)+("\n\n" if funcs else "")+f"pub fn main() needs {{ std.sys.Stdio }} fails {{ std.sys.IoError }} {{\n{body}\n}}\n"
+    return "namespace jad_app\n\n"+'\n'.join(funcs)+("\n\n" if funcs else "")+f"pub fn main() needs {{ std.sys.Stdio, std.sys.Env, std.sys.Fs }} fails {{ std.sys.IoError }} {{\n{body}\n}}\n"
 
 def build(src_path, out_name):
     src=pathlib.Path(src_path).read_text()
