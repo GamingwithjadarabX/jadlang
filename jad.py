@@ -57,7 +57,7 @@ def transpile(src):
         if m and match_var:
             cond='true' if m.group(1)=='_' else f"{match_var} == {m.group(1)}"
             if match_first:
-                out.append(pad+f"if {cond} {{"); match_first=False
+                out.append(pad+f"if {cond} {{"); match_first=False; indent+=1; continue
             else:
                 out.append((f"}} else {{" if cond=='true' else f"}} else if {cond} {{"))
                 continue
