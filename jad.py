@@ -35,6 +35,7 @@ def check(src):
 
 def transpile(src):
     check(src)
+    src=re.sub(r'\}\s*\n(case )', r'\1', src)
     out=[]; indent=0; counter=0; match_var=None; match_first=False
     for raw in src.splitlines():
         line=raw.strip()
@@ -58,9 +59,8 @@ def transpile(src):
             if match_first:
                 out.append(pad+f"if {cond} {{"); match_first=False
             else:
-                indent-=1; pad='    '*indent
-                out.append(pad+(f"}} else {{" if cond=='true' else f"}} else if {cond} {{"))
-            indent+=1; continue
+                out.append((f"}} else {{" if cond=='true' else f"}} else if {cond} {{"))
+                continue
         m=re.match(r'fn (\w+)\(([^)]*)\) \{$',line)
         if m:
             params=', '.join(f"{p.strip()}: i64" for p in m.group(2).split(',') if p.strip())
