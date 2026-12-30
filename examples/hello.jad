@@ -1,0 +1,9 @@
+let name = "JadLang"
+print "hello from JadLang"
+let x = 21
+print x * 2
+if x > 10 {
+print "big number"
+} else {
+print "small number"
+}

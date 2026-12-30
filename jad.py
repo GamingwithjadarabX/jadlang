@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""JadLang v0.1 - simple syntax, compiles to Blood, Blood compiles to native."""
+import re, subprocess, sys, os, pathlib
+ROOT=pathlib.Path(__file__).parent
+
+def transpile(src):
+    out=[]; indent=0; counter=0
+    for raw in src.splitlines():
+        line=raw.strip()
+        if not line or line.startswith('#'): continue
+        if line=='}':
+            indent-=1; out.append('    '*indent+'}'); continue
+        if line=='} else {':
+            indent-=1; out.append('    '*indent+'} else {'); indent+=1; continue
+        pad='    '*indent
+        m=re.match(r'fn (\w+)\(([^)]*)\) \{$',line)
+        if m:
+            params=', '.join(f"{p.strip()}: i64" for p in m.group(2).split(',') if p.strip())
+            out.append(f"pub fn {m.group(1)}({params}) -> i64 {{"); indent+=1; continue
+        m=re.match(r'repeat (.+) \{$',line)
+        if m:
+            counter+=1; v=f"_i{counter}"
+            n=m.group(1); n=n+"i64" if n.isdigit() else n; out.append(pad+f"for {v} in 0u64..({n}).to_u64() {{"); indent+=1; continue
+        m=re.match(r'for (\w+) in (.+) \{$',line)
+        if m:
+            n=m.group(2); n=n+"i64" if n.isdigit() else n; out.append(pad+f"for {m.group(1)}_u in 0u64..({n}).to_u64() {{")
+            indent+=1; out.append('    '*indent+f"let {m.group(1)}: i64 = {m.group(1)}_u.to_i64()"); continue
+        m=re.match(r'if (.+) \{$',line)
+        if m:
+            out.append(pad+f"if {m.group(1)} {{"); indent+=1; continue
+        if line.startswith('print '):
+            expr=line[6:]
+            if expr.startswith('"'):
+                out.append(pad+f'std.sys.Stdio.write_out({expr[:-1]}\\n")?')
+            else:
+                out.append(pad+f'std.sys.Stdio.write_out("${{{expr}}}\\n")?')
+            continue
+        if line.startswith('return '):
+            out.append(pad+f"return {line[7:]}"); continue
+        m=re.match(r'let (\w+) = (.+)',line)
+        if m:
+            # infer string vs int
+            typ='str' if m.group(2).startswith('"') else 'i64'
+            out.append(pad+f"let {m.group(1)}: {typ} = {m.group(2)}"); continue
+        out.append(pad+line)
+    # split functions vs main: functions already pub fn at top level; wrap rest
+    funcs=[]; main=[]; in_fn=False; depth=0
+    for l in out:
+        if l.startswith('pub fn '): in_fn=True; depth=1; funcs.append(l); continue
+        if in_fn:
+            funcs.append(l)
+            depth+=l.count('{')-l.count('}')
+            if depth==0: in_fn=False
+            continue
+        main.append(l)
+    body='\n'.join('    '+l if l.strip() else l for l in main)
+    return "namespace jad_app\n\n"+'\n'.join(funcs)+("\n\n" if funcs else "")+f"pub fn main() needs {{ std.sys.Stdio }} fails {{ std.sys.IoError }} {{\n{body}\n}}\n"
+
+def build(src_path, out_name):
+    src=pathlib.Path(src_path).read_text()
+    blood=transpile(src)
+    pkg=ROOT/'build'/'jad_app'
+    subprocess.run(['bash','-lc',f'export PATH="$HOME/.blood/bin:$PATH"; rm -rf {pkg}; cd {ROOT}/build && blood new jad_app >/dev/null'],check=True)
+    (pkg/'main.blood').write_text(blood)
+    env=dict(os.environ); env['PATH']=os.path.expanduser('~/.blood/bin:')+env['PATH']
+    subprocess.run(['blood','build','--release','--opt','3','--lto','full','-o',str(ROOT/out_name)],cwd=pkg,check=True,env=env)
+    return blood
+
+if __name__=='__main__':
+    if len(sys.argv)<2: print("usage: jad.py file.jad [output]"); raise SystemExit(2)
+    out=sys.argv[2] if len(sys.argv)>2 else 'jad-app'
+    build(sys.argv[1],out)
+    print(f"built {ROOT/out}")

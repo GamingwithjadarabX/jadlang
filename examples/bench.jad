@@ -1,0 +1,8 @@
+fn square(n) {
+return n * n
+}
+let sum = 0
+for i in 10000000 {
+sum = sum + square(i % 100)
+}
+print sum
