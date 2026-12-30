@@ -52,6 +52,11 @@ python3 jad.py examples/bench.jad bench-app
 - `assert`, `print`, integers, strings
 - native binary output through Blood
 
+## Use it with any AI
+
+Paste the prompt in [PROMPT.md](PROMPT.md) into Claude, Gemini, ChatGPT, Freebuff, Arena, or Muse.
+Agents: read [AGENTS.md](AGENTS.md) or [llms.txt](llms.txt). Skill: [skills/jadlang/SKILL.md](skills/jadlang/SKILL.md).
+
 ## Roadmap
 
 - Text input and HTTP
