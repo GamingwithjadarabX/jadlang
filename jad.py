@@ -41,6 +41,9 @@ def transpile(src):
         if not line or line.startswith('#'): continue
         if line=='}':
             indent-=1; out.append('    '*indent+'}'); continue
+        m=re.match(r'\} elif (.+) \{$',line)
+        if m:
+            indent-=1; out.append('    '*indent+f"}} else if {fix(m.group(1))} {{"); indent+=1; continue
         if line=='} else {':
             indent-=1; out.append('    '*indent+'} else {'); indent+=1; continue
         pad='    '*indent
@@ -52,6 +55,10 @@ def transpile(src):
         if m:
             counter+=1; v=f"_i{counter}"
             n=m.group(1); n=n+"i64" if n.isdigit() else n; out.append(pad+f"for {v} in 0u64..({n}).to_u64() {{"); indent+=1; continue
+        m=re.match(r'for (\w+) in (\d+)\.\.(\d+) \{$',line)
+        if m:
+            out.append(pad+f"for {m.group(1)}_u in {m.group(2)}u64..{m.group(3)}u64 {{")
+            indent+=1; out.append('    '*indent+f"let {m.group(1)}: i64 = {m.group(1)}_u.to_i64()"); continue
         m=re.match(r'for (\w+) in (.+) \{$',line)
         if m:
             n=m.group(2); n=n+"i64" if n.isdigit() else n; out.append(pad+f"for {m.group(1)}_u in 0u64..({n}).to_u64() {{")
@@ -70,7 +77,8 @@ def transpile(src):
         if line.startswith('print '):
             expr=fix(line[6:])
             if expr.startswith('"'):
-                out.append(pad+f'std.sys.Stdio.write_out({expr[:-1]}\\n")?')
+                txt=re.sub(r'\{(\w+)\}', r'${\1}', expr)
+                out.append(pad+f'std.sys.Stdio.write_out({txt[:-1]}\\n")?')
             else:
                 out.append(pad+f'std.sys.Stdio.write_out("${{{expr}}}\\n")?')
             continue

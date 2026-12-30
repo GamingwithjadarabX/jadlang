@@ -1,0 +1,15 @@
+let name = "JadLang"
+let score = 95
+print "hello {name}"
+if score > 100 {
+print "impossible"
+} elif score > 90 {
+print "elite"
+} else {
+print "keep grinding"
+}
+let total = 0
+for i in 1..11 {
+total = total + i
+}
+print total
