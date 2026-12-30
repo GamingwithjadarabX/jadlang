@@ -57,6 +57,14 @@ python3 jad.py examples/bench.jad bench-app
 Paste the prompt in [PROMPT.md](PROMPT.md) into Claude, Gemini, ChatGPT, Freebuff, Arena, or Muse.
 Agents: read [AGENTS.md](AGENTS.md) or [llms.txt](llms.txt). Skill: [skills/jadlang/SKILL.md](skills/jadlang/SKILL.md).
 
+## Safer, like Rust
+
+JadLang checks before building and explains in plain words:
+- division by zero is rejected
+- array index out of bounds is rejected with the real size
+- using a variable before `let` is rejected with the fix
+- final program has no garbage collector, memory safety comes from Blood ownership checking
+
 ## Roadmap
 
 - Text input and HTTP

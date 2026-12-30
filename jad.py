@@ -7,7 +7,34 @@ def fix(expr):
     expr=re.sub(r'len\((\w+)\)', r'\1.len().to_i64()', expr)
     return re.sub(r'(\w+)\[([a-zA-Z_]\w*)\]', r'\1[\2.to_u64()]', expr)
 
+
+def check(src):
+    defined=set(); arrays={}
+    for n,raw in enumerate(src.splitlines(),1):
+        line=raw.strip()
+        if not line or line.startswith('#'): continue
+        if re.search(r'/\s*0(\D|$)',line): raise SystemExit(f"JadLang error line {n}: division by zero is not allowed")
+        m=re.match(r'fn (\w+)\(([^)]*)\)',line)
+        if m:
+            defined.add(m.group(1)); defined.update(x.strip() for x in m.group(2).split(',') if x.strip()); continue
+        m=re.match(r'let (\w+) = \[(.*)\]',line)
+        if m:
+            defined.add(m.group(1)); arrays[m.group(1)]=len([x for x in m.group(2).split(',') if x.strip()]); continue
+        m=re.match(r'let (\w+) =',line)
+        if m: defined.add(m.group(1)); continue
+        m=re.match(r'for (\w+) in',line)
+        if m: defined.add(m.group(1)); continue
+        for name,idx in re.findall(r'(\w+)\[(\d+)\]',line):
+            if name in arrays and int(idx)>=arrays[name]:
+                raise SystemExit(f"JadLang error line {n}: {name}[{idx}] is out of bounds, {name} has {arrays[name]} items")
+        # undefined variable in print/assignment RHS (simple names)
+        m=re.match(r'(?:print|return) ([a-zA-Z_]\w*)$',line)
+        if m and m.group(1) not in defined:
+            raise SystemExit(f"JadLang error line {n}: '{m.group(1)}' is not defined yet. Use let {m.group(1)} = ... first")
+    return True
+
 def transpile(src):
+    check(src)
     out=[]; indent=0; counter=0
     for raw in src.splitlines():
         line=raw.strip()
