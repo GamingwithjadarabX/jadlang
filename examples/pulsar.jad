@@ -1,0 +1,18 @@
+fn points(seconds_left, correct) {
+if correct == 0 {
+return 0
+}
+return 100 + seconds_left * 4
+}
+let scores = [0, 0, 0]
+let answers = [1, 0, 1]
+let times = [20, 10, 25]
+let i = 0
+while i < 3 {
+scores[i] = points(times[i], answers[i])
+i = i + 1
+}
+let total = scores[0] + scores[1] + scores[2]
+print "Pulsar total {total}"
+assert total == 380
+print "Pulsar engine in JadLang works"
