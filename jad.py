@@ -86,6 +86,9 @@ def transpile(src):
         m=re.match(r'push (\w+) (.+)',line)
         if m:
             out.append(pad+f"{m.group(1)}.push({m.group(2)})"); continue
+        m=re.match(r'write (".*?") (.+)',line)
+        if m:
+            out.append(pad+f"std.sys.write_text({m.group(1)}, {m.group(2)})?"); continue
         if line.startswith('assert '):
             out.append(pad+f"assert {line[7:]}"); continue
         if line.startswith('print '):

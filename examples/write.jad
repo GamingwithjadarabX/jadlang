@@ -1,0 +1,3 @@
+write "/tmp/jadlang-write.txt" "JadLang v0.6 writes files\n"
+let text = read("/tmp/jadlang-write.txt")
+print text
