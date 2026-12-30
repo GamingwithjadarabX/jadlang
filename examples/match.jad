@@ -1,0 +1,15 @@
+let score = 100
+match score {
+case 100 {
+print "perfect"
+}
+case 90 {
+print "elite"
+}
+case _ {
+print "keep grinding"
+}
+}
+let first = "Jad"
+let last = "Lang"
+print "{first}{last} v0.5"

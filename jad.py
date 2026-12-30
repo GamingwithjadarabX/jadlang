@@ -35,11 +35,13 @@ def check(src):
 
 def transpile(src):
     check(src)
-    out=[]; indent=0; counter=0
+    out=[]; indent=0; counter=0; match_var=None; match_first=False
     for raw in src.splitlines():
         line=raw.strip()
         if not line or line.startswith('#'): continue
         if line=='}':
+            if match_var and indent==0:
+                match_var=None; continue
             indent-=1; out.append('    '*indent+'}'); continue
         m=re.match(r'\} elif (.+) \{$',line)
         if m:
@@ -47,6 +49,18 @@ def transpile(src):
         if line=='} else {':
             indent-=1; out.append('    '*indent+'} else {'); indent+=1; continue
         pad='    '*indent
+        m=re.match(r'match (\w+) \{$',line)
+        if m:
+            match_var=m.group(1); match_first=True; continue
+        m=re.match(r'case (.+) \{$',line)
+        if m and match_var:
+            cond='true' if m.group(1)=='_' else f"{match_var} == {m.group(1)}"
+            if match_first:
+                out.append(pad+f"if {cond} {{"); match_first=False
+            else:
+                indent-=1; pad='    '*indent
+                out.append(pad+(f"}} else {{" if cond=='true' else f"}} else if {cond} {{"))
+            indent+=1; continue
         m=re.match(r'fn (\w+)\(([^)]*)\) \{$',line)
         if m:
             params=', '.join(f"{p.strip()}: i64" for p in m.group(2).split(',') if p.strip())
