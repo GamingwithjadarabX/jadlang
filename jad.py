@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""JadLang v0.1 - simple syntax, compiles to Blood, Blood compiles to native."""
+"""JadLang v1.0 - simple syntax, compiles to Blood, Blood compiles to native."""
 import re, subprocess, sys, os, pathlib
 ROOT=pathlib.Path(__file__).parent
 

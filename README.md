@@ -6,7 +6,7 @@ JadLang is an experimental programming language built for humans and AI coding a
 Write clean code with no types, no lifetime syntax, and no garbage collector in the final program.
 JadLang compiles to [Blood](https://github.com/anomalyco/blood), and Blood compiles to a tiny native binary.
 
-> Status: v0.3 prototype. Not production-ready yet. Try it, break it, tell us what to fix.
+> Status: v1.0 prototype. Not production-ready yet. Try it, break it, tell us what to fix.
 
 ## Example
 

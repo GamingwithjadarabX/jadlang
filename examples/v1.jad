@@ -1,0 +1,9 @@
+fn square(n) {
+return n * n
+}
+let total = 0
+for i in 1..11 {
+total = total + square(i)
+}
+print "JadLang 1.0 total {total}"
+assert total == 385
