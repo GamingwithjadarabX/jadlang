@@ -1,0 +1,19 @@
+let score = 95
+if score > 100 {
+print "impossible"
+} elif score > 90 {
+print "elite"
+} else {
+print "keep grinding"
+}
+match score {
+case 100 {
+print "perfect"
+}
+case 95 {
+print "match95"
+}
+case _ {
+print "other"
+}
+}

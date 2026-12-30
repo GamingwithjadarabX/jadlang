@@ -10,4 +10,5 @@
 | C | direct loops, predictable performance |
 | Ruby | elif, friendly keywords |
 
-Roadmap: match, structs, async tasks, HTTP, packages, WebAssembly, own optimizer.
+Done since: match/case, file write/read, plain-words --check, AI prompt pack and AI test suite (see SPEC.md).
+Roadmap: structs, maps, string methods, async tasks, HTTP, JSON, packages, WebAssembly, own optimizer.

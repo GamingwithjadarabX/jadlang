@@ -1,0 +1,5 @@
+let name = "JadLang"
+let score = 95
+print "hello {name}"
+print "score {score}"
+print 42

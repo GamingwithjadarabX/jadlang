@@ -11,5 +11,5 @@ print total
 let name = arg(0)
 print name
 if total == 100 {
-print "JadLang v0.3 works"
+print "JadLang 1.0 works"
 }

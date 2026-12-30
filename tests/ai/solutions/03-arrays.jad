@@ -1,0 +1,12 @@
+let scores = [10, 20, 30]
+push scores 40
+let total = 0
+let i = 0
+while i < len(scores) {
+total = total + scores[i]
+i = i + 1
+}
+assert total == 100
+print len(scores)
+print scores[3]
+print total

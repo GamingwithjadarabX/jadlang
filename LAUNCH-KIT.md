@@ -5,7 +5,7 @@
 #JadPCz #fyp #foryou #viral #tech
 
 ## Post text
-I built JadLang: simple syntax, compiles to Blood, tiny native binary, 100M loop in ~77ms. v0.2 prototype, MIT, feedback wanted.
+I built JadLang: simple syntax, compiles to Blood, tiny native binary, 100M loop in ~77ms. v1.0 prototype, MIT, feedback wanted.
 
 ## Where to share after dad approves
 GitHub repo first, then JadPCz video, then Show HN / r/programminglanguages / dev.to only with dad reviewing accounts and posts.

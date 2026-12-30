@@ -7,6 +7,7 @@ Write clean code with no types, no lifetime syntax, and no garbage collector in 
 JadLang compiles to [Blood](https://github.com/anomalyco/blood), and Blood compiles to a tiny native binary.
 
 > Status: v1.0 prototype. Not production-ready yet. Try it, break it, tell us what to fix.
+> Canonical spec: [SPEC.md](SPEC.md). AI prompts: [PROMPT.md](PROMPT.md).
 
 ## Example
 
@@ -38,40 +39,58 @@ Our roadmap is our own optimizer and incremental checker on top.
 Install Blood first, then:
 
 ```sh
-python3 jad.py examples/bench.jad bench-app
-./bench-app
+python3 jad.py --check examples/hello.jad
+python3 jad.py examples/hello.jad hello-app
+./hello-app
+sh tests/run_tests.sh
 ```
 
-## What works today
+`--check` needs no Blood and explains mistakes in plain words, for example
+`JadLang error line 2: xs[5] is out of bounds, xs has 2 items`.
 
-- `fn`, `let`, assignment
-- `if` / `else`, `while`
-- `for i in N`, `repeat N`
-- arrays: `let xs = [1, 2, 3]`, `push xs 4`, `len(xs)`, `xs[i]`
-- `arg(0)` command-line input, `read("file.txt")` file input
-- `assert`, `print`, integers, strings
+## What works today (verified by tests)
+
+- `fn` with integer params/return, recursion, printing inside functions
+- `let`, assignment, integers, strings with `{name}` interpolation
+- `if` / `elif` / `else`, `match` / `case`
+- `for i in N`, `for i in A..B`, `repeat N`, `while`, `break`, `continue`
+- integer arrays: `let xs = [1, 2, 3]`, `push xs 4`, `len(xs)`, `xs[i]`, `xs[i] = 99`
+- `arg(0)` command-line input, `read("file.txt")`, `write "file.txt" text`
+- `assert`, `print` of literals/expressions/calls
+- plain-words checker: `python3 jad.py --check file.jad`
 - native binary output through Blood
+
+Not yet: floats, bool values, classes/structs, imports/packages, maps,
+string arrays/methods, HTTP, JSON, async, web target. See SPEC.md limits.
+
+An experimental `jadc.py` backend (JadLang → C → native, no Blood) covers
+only an integer subset. Use `jad.py` for the full language.
 
 ## Use it with any AI
 
-Paste the prompt in [PROMPT.md](PROMPT.md) into Claude, Gemini, ChatGPT, Freebuff, Arena, or Muse.
-Agents: read [AGENTS.md](AGENTS.md) or [llms.txt](llms.txt). Skill: [skills/jadlang/SKILL.md](skills/jadlang/SKILL.md).
+Paste the short or long prompt in [PROMPT.md](PROMPT.md) into Venice.ai,
+Arena.ai, Claude, Gemini, ChatGPT, Freebuff, Llama Coder, or Muse.
+Both prompts are self-contained for AIs that cannot open links, and
+PROMPT.md has per-model notes.
+Agents: read [AGENTS.md](AGENTS.md) or [llms.txt](llms.txt), then [SPEC.md](SPEC.md).
+Skill: [skills/jadlang/SKILL.md](skills/jadlang/SKILL.md).
+AI test suite: [tests/AI-TESTS.md](tests/AI-TESTS.md).
 
 ## Safer, like Rust
 
 JadLang checks before building and explains in plain words:
-- division by zero is rejected
-- array index out of bounds is rejected with the real size
+- division/modulo by literal zero is rejected
+- provable array index out of bounds is rejected with the real size
 - using a variable before `let` is rejected with the fix
-- final program has no garbage collector, memory safety comes from Blood ownership checking
+- other-language habits (`def`, `import`, string `+`, floats, bool values)
+  are rejected with the JadLang way to write it
+- final program has no garbage collector; memory safety comes from Blood
+  ownership checking, and run-time traps exit non-zero
 
 ## Roadmap
 
-- Text input and HTTP
-- Plain-words error messages for AI agents
-- Incremental check cache
-- Own optimizer, then direct native backend
-- WebAssembly output
+See [ROADMAP.md](ROADMAP.md). Next: text input, string methods, maps,
+HTTP/JSON, incremental check cache, own optimizer, WebAssembly output.
 
 ## License
 

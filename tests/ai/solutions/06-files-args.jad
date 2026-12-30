@@ -1,0 +1,7 @@
+let who = arg(0)
+print "who={who}"
+write "jadlang-ai-test.txt" "saved text"
+let text = read("jadlang-ai-test.txt")
+print text
+let missing = read("jadlang-ai-missing.txt")
+print "missing=[{missing}]"

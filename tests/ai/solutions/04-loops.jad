@@ -1,0 +1,19 @@
+let total = 0
+for i in 1..6 {
+total = total + i
+}
+print total
+repeat 3 {
+print "again"
+}
+let n = 0
+while n < 5 {
+n = n + 1
+if n == 3 {
+continue
+}
+if n == 5 {
+break
+}
+print n
+}

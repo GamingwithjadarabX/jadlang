@@ -1,0 +1,6 @@
+let a = 17
+print a / 5
+print a % 5
+print (2 + 3) * 4
+assert a == 17
+print "assert ok"
