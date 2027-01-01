@@ -46,6 +46,11 @@ plain-words `JadLang error line ...` message:
 - `bool.jad` — `true` instead of a 1/0 flag
 - `missing-brace.jad` — unclosed block
 - `class.jad` — classes do not exist yet
+- `wrong-args.jad` — calling a `fn` with the wrong number of arguments
+- `duplicate-fn.jad` — defining the same `fn` twice
+- `push-string.jad` — pushing text into an integer array
+- `negative-index.jad` — `xs[-1]` instead of starting at `xs[0]`
+- `type-flip.jad` — turning a number variable into text
 
 ## Scoring an AI
 

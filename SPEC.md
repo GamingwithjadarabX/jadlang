@@ -145,7 +145,10 @@ let done = greet(7)
 - A function may `print`, `write`, `read` and use `arg`.
 - Call a function by storing or printing its answer:
   `let answer = add(2, 3)` or `print add(2, 3)`.
-  A bare call on its own line is an error.
+  A bare call on its own line is an error. Pass exactly as many
+  arguments as the `fn` declares; `--check` rejects a wrong count
+  (also for `len(xs)`, `arg(0)` and `read("file.txt")`, which each
+  take one argument).
 - Returning a string is an error. Print text inside the function,
   or return a number code.
 
@@ -316,7 +319,12 @@ expressions and interpolation), missing/extra braces, `def`/`class`/
 `import`/other-language keywords, floats, bool values, string
 concatenation, string arrays, string-returning functions, stored
 comparisons, multi-value `print`, single-quoted strings, `return` outside
-a function, and `break`/`continue` outside a loop.
+a function, `break`/`continue` outside a loop, wrong argument counts,
+`arg`/`read` with the wrong kind of argument, `len` on a number,
+`push`/indexing on a value that is not an array, negative literal
+indexes (`xs[-1]`), duplicate `fn` names or parameter names, pushing
+or assigning text into an integer array, and reassigning a number
+variable to text (or a text variable to a number).
 
 If the checker passes but Blood still rejects the generated code, the
 build prints Blood's message plus a plain-words JadLang line saying so.

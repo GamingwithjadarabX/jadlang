@@ -195,11 +195,50 @@ def check(src):
     arrays = {}     # name -> known length or None
     stack = []      # (kind, line_no)
     in_fn = None
+    seen_fns = set()
+
+    def is_string_expr(expr):
+        expr = expr.strip()
+        return expr.startswith('"') or bool(re.match(r"(arg|read)\s*\(", expr)) or types.get(expr) == "string"
+
+    def check_calls(text, line_no):
+        """Reject wrong argument counts before Blood sees the program."""
+        for m in re.finditer(r"\b([A-Za-z_]\w*)\s*\(", text):
+            name = m.group(1)
+            if name in functions:
+                params = functions[name].get("params", [])
+                expected = len(params)
+                example = f"{name}({', '.join(params)})"
+            elif name in ("len", "arg", "read"):
+                expected = 1
+                example = {"len": "len(xs)", "arg": "arg(0)", "read": 'read("file.txt")'}[name]
+            else:
+                continue
+            end = _matching_paren(text, m.end() - 1)
+            if end == -1:
+                fail(line_no, f"missing closing ) in {example}")
+            inner = text[m.end():end]
+            args = split_top_level(inner) if inner.strip() else []
+            if len(args) != expected:
+                word = "argument" if expected == 1 else "arguments"
+                fail(line_no, f"{name} takes {expected} {word} but got {len(args)}; call it like {example}")
+            if name == "arg" and not re.fullmatch(r"\d+", args[0].strip()):
+                fail(line_no, "arg takes a whole number like arg(0) for the first input")
+            if name == "read" and not args[0].strip().startswith('"'):
+                fail(line_no, 'read takes a file name in quotes, like read("file.txt")')
+            if name == "len":
+                target = args[0].strip()
+                if not re.fullmatch(r"[A-Za-z_]\w*", target):
+                    fail(line_no, "len only works on an array or text name, like len(xs) or len(name)")
+                if target in types and types[target] not in ("array", "string"):
+                    fail(line_no, f"len only works on an array or text, and {target} is a number; use len(xs) or len(name)")
 
     def check_expr(expr, line_no, allow_string=False):
         clean = strip_strings(expr)
+        check_calls(clean, line_no)
         # Interpolation variables inside strings must exist.
         for name in re.findall(r"\{([^{}]+)\}", expr):
+            check_calls(strip_strings(name), line_no)
             for ident in re.findall(r"[A-Za-z_]\w*", strip_strings(name)):
                 if ident not in defined and ident not in KEYWORDS:
                     fail(line_no, f"'{ident}' is not defined yet. Use let {ident} = ... first")
@@ -207,6 +246,11 @@ def check(src):
             fail(line_no, "floats are not in JadLang 1.0; use integers, for example let x = 15 then divide by 10 when printing parts")
         if re.search(r"[/%]\s*\(?\s*0\s*\)?(?![\d.])", clean):
             fail(line_no, "division or modulo by zero is not allowed")
+        for name in re.findall(r"(\w+)\s*\[", clean):
+            if name in types and types[name] != "array":
+                fail(line_no, f"{name} is not an array, so {name}[0] does not work; make it with let {name} = [10, 20, 30] first")
+        for name, idx in re.findall(r"(\w+)\s*\[\s*(-\d+)\s*\]", clean):
+            fail(line_no, f"{name}[{idx}] does not work; indexes start at 0, so the first item is {name}[0]")
         for name, idx in re.findall(r"(\w+)\s*\[\s*(\d+)\s*\]", clean):
             if name in arrays and arrays[name] is not None and int(idx) >= arrays[name]:
                 fail(line_no, f"{name}[{idx}] is out of bounds, {name} has {arrays[name]} items")
@@ -260,6 +304,12 @@ def check(src):
         if m:
             if stack:
                 fail(line_no, "fn must be at the top level, not inside another block")
+            if m.group(1) in seen_fns:
+                fail(line_no, f"fn {m.group(1)} is already defined above; rename one of them")
+            seen_fns.add(m.group(1))
+            params = [x.strip() for x in m.group(2).split(",") if x.strip()]
+            if len(params) != len(set(params)):
+                fail(line_no, f"fn {m.group(1)} uses the same parameter name twice; give each parameter its own name")
             in_fn = m.group(1)
             stack.append(("fn", line_no))
             for param in functions.get(in_fn, {}).get("params", []):
@@ -323,7 +373,7 @@ def check(src):
             if expr.startswith("["):
                 inner = expr[1:expr.rfind("]")] if "]" in expr else ""
                 items = [x for x in split_top_level(inner) if x] if inner.strip() else []
-                if any(item.startswith('"') for item in items):
+                if any(is_string_expr(item) for item in items):
                     fail(line_no, "arrays of text are not in JadLang 1.0; arrays hold integers, use separate string variables")
                 types[name] = "array"
                 arrays[name] = len(items)
@@ -339,7 +389,11 @@ def check(src):
         if m:
             if m.group(1) not in defined:
                 fail(line_no, f"'{m.group(1)}' is not defined yet. Use let {m.group(1)} = [] first")
+            if m.group(1) in types and types[m.group(1)] != "array":
+                fail(line_no, f"push only works on an array, and {m.group(1)} is not an array; make it with let {m.group(1)} = [] first")
             check_expr(m.group(2), line_no)
+            if is_string_expr(m.group(2)):
+                fail(line_no, "push only adds integers; arrays hold integers, not text")
             if arrays.get(m.group(1)) is not None:
                 arrays[m.group(1)] += 1
             continue
@@ -379,14 +433,23 @@ def check(src):
         if m:
             if m.group(1) not in defined:
                 fail(line_no, f"'{m.group(1)}' is not defined yet. Use let {m.group(1)} = [0, 0, 0] first")
+            if m.group(1) in types and types[m.group(1)] != "array":
+                fail(line_no, f"{m.group(1)} is not an array, so {m.group(1)}[0] = ... does not work; make it with let {m.group(1)} = [0, 0, 0] first")
             check_expr(m.group(2), line_no)
             check_expr(m.group(3), line_no)
+            if is_string_expr(m.group(3)):
+                fail(line_no, "arrays hold integers, so this slot cannot hold text; use a separate string variable")
             continue
         m = re.match(r"(\w+)\s*=\s*(.+)$", line)
         if m:
             if m.group(1) not in defined:
                 fail(line_no, f"'{m.group(1)}' is not defined yet. Use let {m.group(1)} = ... first")
             check_expr(m.group(2), line_no)
+            old_type = types.get(m.group(1))
+            if old_type == "int" and is_string_expr(m.group(2)):
+                fail(line_no, f"{m.group(1)} is a number, so it cannot become text; use let with a new name for text")
+            if old_type == "string" and not is_string_expr(m.group(2)) and not m.group(2).strip().startswith("["):
+                fail(line_no, f"{m.group(1)} is text, so it cannot become a number; use let with a new name for a number")
             if m.group(2).strip().startswith("["):
                 inner = m.group(2).strip()[1:m.group(2).strip().rfind("]")]
                 arrays[m.group(1)] = len([x for x in split_top_level(inner) if x]) if inner.strip() else 0

@@ -10,7 +10,7 @@ Done:
 - v1.0 prototype: canonical SPEC.md, AI compatibility pack (short/long
   paste-anywhere prompts, per-model notes), `--check` plain-words checker,
   print literals/expressions, print inside fn, AI test suite
-  (8 solutions + 10 error cases), experimental jadc.py C backend subset
+  (8 solutions + 11 error cases), experimental jadc.py C backend subset
 
 Next:
 - string methods (split/join/upper/lower), maps, structs

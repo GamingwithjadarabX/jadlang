@@ -1,0 +1,3 @@
+let score = 95
+score = "elite"
+print score

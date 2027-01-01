@@ -24,6 +24,9 @@ If any document disagrees with `SPEC.md`, `SPEC.md` wins.
   `repeat 3 {`, `while n < 5 {`, with `break` / `continue`
 - Match: `match score {` / `case 100 {` ... `}` / `case _ {` ... `}` / `}`
 - Arrays: `let xs = [10, 20, 30]`, `push xs 40`, `len(xs)`, `xs[0]`, `xs[0] = 99`
+- `len(name)` is a string's length. Indexes start at 0; no `xs[-1]`.
+- Checker rejects duplicate `fn`, pushing/assigning text into an integer
+  array/variable, and turning a number variable into text (or back).
 - Input/files: `let who = arg(0)`, `let text = read("file.txt")`,
   `write "file.txt" text`
 - Check: `assert total == 100`. Comments start with `#`.
