@@ -377,8 +377,11 @@ def check(src):
                     fail(line_no, "arrays of text are not in JadLang 1.0; arrays hold integers, use separate string variables")
                 types[name] = "array"
                 arrays[name] = len(items)
-            elif expr.startswith('"') or re.match(r"(arg|read)\s*\(", expr):
+            elif expr.startswith('"') or re.match(r"(arg|read)\s*\(", expr) or types.get(expr) == "string":
                 types[name] = "string"
+            elif types.get(expr) == "array":
+                types[name] = "array"
+                arrays[name] = arrays.get(expr)
             else:
                 types[name] = "int"
             continue
@@ -425,6 +428,8 @@ def check(src):
             check_expr(expr, line_no)
             if expr.startswith('"') or types.get(expr) == "string":
                 fail(line_no, "fn returns an integer in JadLang 1.0; print text inside the fn or return a number code")
+            if expr.startswith("[") or types.get(expr) == "array":
+                fail(line_no, "fn returns an integer in JadLang 1.0, not an array; return len(xs), one item like xs[0], or a number code")
             continue
         if line == "return":
             fail(line_no, "every fn returns an integer; use return 0 if there is no answer")
@@ -437,6 +442,9 @@ def check(src):
                 fail(line_no, f"{m.group(1)} is not an array, so {m.group(1)}[0] = ... does not work; make it with let {m.group(1)} = [0, 0, 0] first")
             check_expr(m.group(2), line_no)
             check_expr(m.group(3), line_no)
+            slot = m.group(2).strip()
+            if slot.isdigit() and arrays.get(m.group(1)) is not None and int(slot) >= arrays[m.group(1)]:
+                fail(line_no, f"{m.group(1)}[{slot}] is out of bounds, {m.group(1)} has {arrays[m.group(1)]} items; use push {m.group(1)} ... to add one")
             if is_string_expr(m.group(3)):
                 fail(line_no, "arrays hold integers, so this slot cannot hold text; use a separate string variable")
             continue
@@ -446,14 +454,20 @@ def check(src):
                 fail(line_no, f"'{m.group(1)}' is not defined yet. Use let {m.group(1)} = ... first")
             check_expr(m.group(2), line_no)
             old_type = types.get(m.group(1))
-            if old_type == "int" and is_string_expr(m.group(2)):
-                fail(line_no, f"{m.group(1)} is a number, so it cannot become text; use let with a new name for text")
-            if old_type == "string" and not is_string_expr(m.group(2)) and not m.group(2).strip().startswith("["):
-                fail(line_no, f"{m.group(1)} is text, so it cannot become a number; use let with a new name for a number")
-            if m.group(2).strip().startswith("["):
-                inner = m.group(2).strip()[1:m.group(2).strip().rfind("]")]
-                arrays[m.group(1)] = len([x for x in split_top_level(inner) if x]) if inner.strip() else 0
+            rhs = m.group(2).strip()
+            new_type = "array" if rhs.startswith("[") else "string" if is_string_expr(rhs) else types.get(rhs, "int")
+            if old_type and new_type != old_type:
+                words = {"int": "a number", "string": "text", "array": "an array"}
+                fail(line_no, f"{m.group(1)} is {words[old_type]}, so it cannot become {words[new_type]}; use let with a new name for {words[new_type]}")
+            if rhs.startswith("["):
+                inner = rhs[1:rhs.rfind("]")] if "]" in rhs else ""
+                items = [x for x in split_top_level(inner) if x] if inner.strip() else []
+                if any(is_string_expr(item) for item in items):
+                    fail(line_no, "arrays of text are not in JadLang 1.0; arrays hold integers, use separate string variables")
+                arrays[m.group(1)] = len(items)
                 types[m.group(1)] = "array"
+            elif types.get(rhs) == "array":
+                arrays[m.group(1)] = arrays.get(rhs)
             continue
         # A bare expression/call statement is not JadLang; point at the fix.
         if re.match(r"\w+\s*\(", line):
@@ -559,6 +573,7 @@ def transpile(src):
     indent = 0
     counter = 0
     match_stack = []  # each: {var, first, depth, closed}
+    var_types = {}  # name -> i64 | str | Vec<i64>, for let-copy typing
 
     for raw in lines:
         line = strip_comment(raw).strip()
@@ -691,9 +706,11 @@ def transpile(src):
         m = re.match(r"let\s+(\w+)\s*=\s*(.+)$", line)
         if m:
             expr = m.group(2).strip()
-            if expr.startswith("["):
+            if expr.startswith("[") or var_types.get(expr) == "Vec<i64>":
+                var_types[m.group(1)] = "Vec<i64>"
                 out.append(pad + f"let {m.group(1)}: Vec<i64> = {fix(expr, functions)}")
-            elif expr.startswith('"') or re.match(r"(arg|read)\s*\(", expr):
+            elif expr.startswith('"') or re.match(r"(arg|read)\s*\(", expr) or var_types.get(expr) == "str":
+                var_types[m.group(1)] = "str"
                 # Interpolation in a stored string.
                 if expr.startswith('"'):
                     expr = re.sub(
@@ -705,6 +722,7 @@ def transpile(src):
                 else:
                     out.append(pad + f"let {m.group(1)}: str = {fix(expr, functions)}")
             else:
+                var_types[m.group(1)] = "i64"
                 out.append(pad + f"let {m.group(1)}: i64 = {fix(expr, functions)}")
             continue
         out.append(pad + fix(line, functions))

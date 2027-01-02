@@ -323,8 +323,9 @@ a function, `break`/`continue` outside a loop, wrong argument counts,
 `arg`/`read` with the wrong kind of argument, `len` on a number,
 `push`/indexing on a value that is not an array, negative literal
 indexes (`xs[-1]`), duplicate `fn` names or parameter names, pushing
-or assigning text into an integer array, and reassigning a number
-variable to text (or a text variable to a number).
+or assigning text into an integer array, reassigning a variable to a
+different kind of value (number/text/array), returning an array from
+a `fn`, and assigning to a provably out-of-bounds literal array slot.
 
 If the checker passes but Blood still rejects the generated code, the
 build prints Blood's message plus a plain-words JadLang line saying so.

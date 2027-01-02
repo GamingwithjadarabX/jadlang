@@ -26,7 +26,9 @@ If any document disagrees with `SPEC.md`, `SPEC.md` wins.
 - Arrays: `let xs = [10, 20, 30]`, `push xs 40`, `len(xs)`, `xs[0]`, `xs[0] = 99`
 - `len(name)` is a string's length. Indexes start at 0; no `xs[-1]`.
 - Checker rejects duplicate `fn`, pushing/assigning text into an integer
-  array/variable, and turning a number variable into text (or back).
+  array, turning a variable into a different kind of value
+  (number/text/array), returning an array from a `fn`, and assigning
+  to a provably out-of-bounds literal array slot.
 - Input/files: `let who = arg(0)`, `let text = read("file.txt")`,
   `write "file.txt" text`
 - Check: `assert total == 100`. Comments start with `#`.

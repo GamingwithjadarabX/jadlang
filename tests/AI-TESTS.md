@@ -51,6 +51,9 @@ plain-words `JadLang error line ...` message:
 - `push-string.jad` — pushing text into an integer array
 - `negative-index.jad` — `xs[-1]` instead of starting at `xs[0]`
 - `type-flip.jad` — turning a number variable into text
+- `array-type-flip.jad` — turning a number variable into an array
+- `return-array.jad` — returning an array from a `fn` (fn returns an integer)
+- `assign-out-of-bounds.jad` — assigning to a literal slot past the array size
 
 ## Scoring an AI
 
